@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expected Return Calculator - Tiny Investment Tools</title>
+<meta name="description" content="Type in a price, earnings, growth and the P/E you expect when you sell, and see the yearly return you would earn.">
+<meta property="og:title" content="Expected Return Calculator - Tiny Investment Tools">
+<meta property="og:description" content="Type in a price, earnings, growth and the P/E you expect when you sell, and see the yearly return you would earn.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tinyinvestmenttools.xyz/tools/expected-return/">
+<meta property="og:site_name" content="Tiny Investment Tools">
+<meta property="og:image" content="https://tinyinvestmenttools.xyz/cards/expected-return.png">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:image:alt" content="Expected Return Calculator: what will this stock earn me a year? Example result: buy at 20 times earnings, earnings grow 6% a year, sell at 15 times in 10 years, and you earn 5.4% a year, with a table of returns by growth and selling P/E.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@TzarDylan">
+<meta name="twitter:image" content="https://tinyinvestmenttools.xyz/cards/expected-return.png">
+<meta name="twitter:image:alt" content="Expected Return Calculator: what will this stock earn me a year? Example result: buy at 20 times earnings, earnings grow 6% a year, sell at 15 times in 10 years, and you earn 5.4% a year, with a table of returns by growth and selling P/E.">
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<p class="crumbs"><a href="../../index.html">Tiny Investment Tools</a> &rsaquo; <a href="../expected-return-about/index.html">Day 4</a> &rsaquo; Calculator</p>
+<header>
+<h1>Expected Return Calculator</h1>
+<p class="tagline">What will this stock earn me a year?</p>
+</header>
+
+<p>A share pays you in three ways: the dividends, the growth in earnings, and any change in the price the market puts on those earnings. Tell the calculator what you expect for each and it works out your yearly return, and the most you could pay to get the return you want.</p>
+
+<form id="inputs" autocomplete="off">
+<table class="inputs">
+<tr><th><label for="p">Share price today</label></th><td><input id="p" name="p" type="number" step="any" inputmode="decimal" value="100"></td></tr>
+<tr><th><label for="e">Earnings per share, last 12 months</label></th><td><input id="e" name="e" type="number" step="any" inputmode="decimal" value="5"></td></tr>
+<tr><th><label for="d">Dividend per share, last 12 months</label></th><td><input id="d" name="d" type="number" step="any" inputmode="decimal" value="2"> <span class="small">0 if it pays none</span></td></tr>
+<tr><th><label for="g">Earnings growth</label></th><td><input id="g" name="g" type="number" step="0.1" inputmode="decimal" value="6"> <span class="small">% a year; the dividend grows with it</span></td></tr>
+<tr><th><label for="n">Years you hold it</label></th><td><input id="n" name="n" type="number" step="1" min="1" max="30" inputmode="numeric" value="10"></td></tr>
+<tr><th><label for="x">P/E when you sell</label></th><td><input id="x" name="x" type="number" step="any" inputmode="decimal" value="15"> <span class="small">price divided by earnings at the end</span></td></tr>
+<tr><th><label for="k">Return you want</label></th><td><input id="k" name="k" type="number" step="0.1" inputmode="decimal" value="10"> <span class="small">% a year</span></td></tr>
+</table>
+<p class="small">Use one currency for everything. The starting numbers are an example, not a real company.</p>
+</form>
+
+<h2>What you would earn</h2>
+<div id="result" aria-live="polite"></div>
+
+<h2>If you change the assumptions</h2>
+<p class="small">Yearly return over <span class="years">10</span> years. Rows are the P/E when you sell, columns the earnings growth. Your inputs are in bold.</p>
+<div id="sensitivity"></div>
+
+<h2>Year by year</h2>
+<p class="small">The earnings and dividends per share your assumptions give, and the price you sell at.</p>
+<div id="years"></div>
+
+<h2>How it works</h2>
+<p>You pay today's price for one share. Earnings grow at your rate every year, and the dividend grows with them, paid at the end of each year. At the end you sell at your P/E times the final year's earnings. The calculator searches for the yearly return <i>R</i> that makes all of that worth exactly today's price: the internal rate of return.</p>
+<pre>Price = &Sigma; D&#8320;(1+g)&#7511; / (1+R)&#7511;  +  P/E&#8345; &times; E&#8320;(1+g)&#8319; / (1+R)&#8319;</pre>
+<p>The rough version you can do in your head is dividend yield plus earnings growth plus the yearly change in P/E. It's close, but not exact, because the three parts compound on each other. The most you could pay is the same sum worked out at the return you want instead of <i>R</i>.</p>
+<p class="small">Dividends are not reinvested, and there are no taxes, fees, new shares or buybacks. A company that buys back shares grows earnings per share faster than its profits, so use per-share growth.</p>
+
+<p><button type="button" id="share">Copy a link to these numbers</button> <span id="shared" class="small"></span></p>
+
+<p class="nav"><a href="../expected-return-about/index.html">About this tool: stack, cost and starter prompt</a> &middot; <a href="../../index.html">All tools</a></p>
+
+<footer>
+<p><a href="../../index.html">Tiny Investment Tools</a> &middot; <a href="https://x.com/TzarDylan">@TzarDylan on X</a> &middot; <a href="../../feed.xml">RSS feed</a></p>
+<p>Every tool here is free. Nothing on this site is investment advice.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
