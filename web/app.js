@@ -1,12 +1,14 @@
 // Expected return: the yearly return from buying one share today, collecting
 // its dividends and selling it at a chosen P/E some years from now.
 // Runs entirely in the browser. Every input is kept in the page address so a
-// link reproduces exactly what you see.
+// link reproduces exactly what you see. touches.js (loaded first) reads typed
+// numbers, nudges them with the arrow keys and keeps the footnotes.
 (function () {
   "use strict";
 
   var FIELDS = ["p", "e", "d", "g", "n", "x", "k"];
   var LO = -0.99, HI = 10; // search range for the return: -99% to +1000% a year
+  var BASE_TITLE = document.title;
 
   // What one share pays you: a dividend at the end of each year, growing with
   // earnings at g, then the sale at the end of year n at a P/E of exitPe.
@@ -42,6 +44,13 @@
     return (lo + hi) / 2;
   }
 
+  var WORDS = TIT.WORDS.concat([
+    { key: "bagger", re: /bagger/, say: "Peter Lynch named those in <i>One Up on Wall Street</i> (1989). Now type a number." }
+  ]);
+  // Footnotes there are to find: the words above, the notes in notesFor()
+  // and the epigraph.
+  TIT.counter(WORDS.length + 9);
+
   function $(id) { return document.getElementById(id); }
 
   function num(x, digits) {
@@ -63,17 +72,24 @@
 
   function read() {
     var v = {};
-    FIELDS.forEach(function (k) { v[k] = parseFloat($(k).value); });
+    FIELDS.forEach(function (k) { v[k] = TIT.parse($(k).value); });
     return v;
   }
 
   // Check inputs; return a plain-English problem or "".
   function problem(v) {
+    for (var w = 0; w < FIELDS.length; w++) {
+      var said = TIT.word($(FIELDS[w]).value, WORDS);
+      if (said) return said;
+    }
     var names = { p: "share price", e: "earnings per share", d: "dividend per share",
                   g: "earnings growth", n: "years you hold it", x: "P/E when you sell",
                   k: "return you want" };
     for (var i = 0; i < FIELDS.length; i++) {
-      if (!isFinite(v[FIELDS[i]])) return "Fill in the " + names[FIELDS[i]] + ".";
+      if (!isFinite(v[FIELDS[i]])) {
+        return $(FIELDS[i]).value.trim() === "" ? "Fill in the " + names[FIELDS[i]] + "."
+          : "I can’t read the " + names[FIELDS[i]] + " as a number.";
+      }
     }
     if (v.p <= 0) return "Share price must be above zero.";
     if (v.e <= 0) return "Earnings per share must be above zero. With a loss there's no P/E to work from; try a normal year's earnings instead.";
@@ -84,6 +100,46 @@
     return "";
   }
 
+  // Notes that appear when the numbers match a piece of history.
+  function notesFor(v, pe0, R, back, safety) {
+    var out = [];
+    if (pe0 >= 50) out.push({ key: "nifty", at: "buy",
+      html: "In December 1972 Polaroid sold for about 95 times earnings. It was one of the Nifty Fifty, which Wall Street called " +
+        "“one-decision” stocks: buy them and never sell. The 1973–74 bear market taught otherwise." });
+    if (v.x >= 40) out.push({ key: "cape", at: "sell",
+      html: "Robert Shiller’s cyclically adjusted P/E for US shares peaked at about 44 at the end of 1999, the top of the dot-com bubble. " +
+        "Its long-run average is closer to 16 or 17." });
+    if (v.x <= 8) out.push({ key: "death", at: "sell",
+      html: "Shares this cheap usually come with gloom. On 13 August 1979 BusinessWeek’s cover declared “The Death of Equities.” " +
+        "Three years later the great bull market of the 1980s began." });
+    if (back >= 10) out.push({ key: "tenbagger", at: "return",
+      html: "A tenbagger: Peter Lynch’s word, in <i>One Up on Wall Street</i> (1989), for a share that returns ten times your money. " +
+        "In baseball terms, he wrote, it’s two home runs and a double." });
+    if (v.g >= 5 && Math.abs(pe0 - v.g) <= 1) out.push({ key: "lynch", at: "buy",
+      html: "A P/E about equal to the growth rate: Peter Lynch’s rule of thumb, in <i>One Up on Wall Street</i>, for a fairly priced growing company." });
+    if (v.n === 30) out.push({ key: "forever", at: "return",
+      html: "Thirty years is as long as this calculator goes. Warren Buffett, 1988: “when we own portions of outstanding businesses " +
+        "with outstanding managements, our favorite holding period is forever.”" });
+    if (R === "low" || R < 0) out.push({ key: "returnof", at: "return",
+      html: "You’d get back less than you paid. “I’m more concerned about the return of my money than the return on my money” " +
+        "is usually credited to Will Rogers, but there’s no record he said it: Quote Investigator traced the wordplay to a 1920 newspaper advert." });
+    if (safety >= 0.3) out.push({ key: "safety", at: "max",
+      html: "Ben Graham called this gap between value and price the margin of safety, and gave it the last chapter of " +
+        "<i>The Intelligent Investor</i>: “‘Margin of Safety’ as the Central Concept of Investment.”" });
+    return out;
+  }
+
+  // A line under the form describing today's price, as you type.
+  function live(v) {
+    if (!(v.p > 0 && v.e > 0) || !isFinite(v.d)) { $("live").textContent = ""; return; }
+    var pe0 = v.p / v.e, payout = v.d / v.e;
+    var text = "Today: " + times(pe0) + " earnings, " + (v.d > 0 ? "a " + pct(v.d / v.p) + " dividend yield, paying out " +
+      pct(payout, 0) + " of earnings." : "and no dividend.");
+    if (payout > 1) text += ' <span class="loss">The dividend is more than the earnings, so it can’t grow with them for long.</span>';
+    $("live").innerHTML = text;
+    $("same").textContent = "same as today (" + num(pe0, pe0 < 10 ? 1 : 0) + "×)";
+  }
+
   function render() {
     var v = read();
     var issue = problem(v);
@@ -92,8 +148,10 @@
     Array.prototype.forEach.call(document.querySelectorAll(".years"), function (el) {
       el.textContent = isFinite(v.n) ? v.n : "";
     });
+    live(v);
     if (issue) {
       $("result").innerHTML = '<p class="warn">' + issue + "</p>";
+      document.title = BASE_TITLE;
       saveToAddress();
       return;
     }
@@ -104,42 +162,55 @@
     var R = expectedReturn(v.p, f);
     var yieldNow = v.d / v.p;
     var peChange = Math.pow(v.x / pe0, 1 / n) - 1;
+    var total = 0;
+    f.years.forEach(function (row) { total += row.div; });
+    var back = (total + f.sale) / v.p;
+    var maxPrice = presentValue(f, k);
+    var safety = maxPrice > 0 ? 1 - v.p / maxPrice : 0;
+    var notes = TIT.notes(notesFor(v, pe0, R, back, safety));
+    var low = R === "low" || R < 0;
 
-    var html = '<p class="answer">Buy at ' + times(pe0) + " earnings, sell at " + times(v.x) +
-      " in " + n + (n === 1 ? " year" : " years") + ", and you earn <b>" + pct(R) + "</b> a year.</p>";
+    var html = '<p class="answer">Buy at ' + times(pe0) + notes.mark("buy") + " earnings, sell at " + times(v.x) + notes.mark("sell") +
+      " in " + n + (n === 1 ? " year" : " years") + ", and you earn <b class=\"total" + (low ? " loss" : "") + "\">" + pct(R) + "</b>" +
+      notes.mark("return") + " a year.</p>";
+    document.title = pct(R).replace("&minus;", "−") + " a year - " + BASE_TITLE;
 
     // The rough split: dividend yield + earnings growth + yearly change in P/E.
     html += '<table class="cost facts split">' +
       "<tr><th>Dividend yield today</th><td>" + pct(yieldNow) + "</td></tr>" +
       "<tr><th>Earnings growth</th><td>" + pct(g) + "</td></tr>" +
-      "<tr><th>Change in P/E</th><td>" + pct(peChange) + " a year, " + times(pe0) + " to " + times(v.x) + "</td></tr>" +
+      "<tr><th>Change in P/E</th><td>" + (peChange < 0 ? '<span class="loss">' + pct(peChange) + "</span>" : pct(peChange)) +
+        " a year, " + times(pe0) + " to " + times(v.x) + "</td></tr>" +
       "<tr><th>Rough total</th><td>" + pct(yieldNow + g + peChange) + "</td></tr>" +
       "<tr><th>Exact return</th><td><b>" + pct(R) + "</b> a year</td></tr>" +
       "</table>";
     html += '<p class="small">The parts compound on each other, so the rough total is close but not exact.</p>';
 
     // The most you could pay and still earn the return you want.
-    var maxPrice = presentValue(f, k);
     var gap = maxPrice / v.p - 1;
-    html += '<p class="answer">To earn ' + pct(k) + " a year, pay at most <b>" + money(maxPrice) + "</b> a share, " +
-      (Math.abs(gap) < 0.0005 ? "the same as today's price."
-        : pct(Math.abs(gap)) + (gap < 0 ? " below" : " above") + " today's price.") + "</p>";
+    html += '<p class="answer">To earn ' + pct(k) + " a year, pay at most <b>" + money(maxPrice) + "</b> a share" + notes.mark("max") + ", " +
+      (Math.abs(gap) < 0.0005 ? "the same as today’s price."
+        : pct(Math.abs(gap)) + (gap < 0 ? " below" : " above") + " today’s price.") + "</p>";
+    if (safety > 0.0005) {
+      html += '<p class="small">Today’s price is ' + pct(safety) + " below that, your margin of safety: how wrong you can be and still earn " + pct(k) + ".</p>";
+    } else if (safety < -0.0005) {
+      html += '<p class="small">So you’d wait for the price to fall that far, or need better growth or a higher selling P/E than you’ve assumed.</p>';
+    }
 
-    var total = 0;
-    f.years.forEach(function (row) { total += row.div; });
     html += '<table class="cost facts">' +
       "<tr><th>You pay</th><td>" + money(v.p) + "</td></tr>" +
       "<tr><th>Dividends you collect</th><td>" + money(total) + "</td></tr>" +
       "<tr><th>You sell for</th><td>" + money(f.sale) + "</td></tr>" +
-      "<tr><th>Money back</th><td>" + num((total + f.sale) / v.p, 2) + "&times; what you paid</td></tr>" +
+      "<tr><th>Money back</th><td>" + num(back, 2) + "&times; what you paid</td></tr>" +
       "</table>";
 
-    $("result").innerHTML = html;
+    $("result").innerHTML = html + notes.html;
     $("sensitivity").innerHTML = sensitivity(v, g, n);
     $("years").innerHTML = yearsTable(f, n, v.x);
     saveToAddress();
   }
 
+  // Each cell is a button: click it to try that selling P/E and growth.
   function sensitivity(v, g, n) {
     var xs = [-0.4, -0.2, 0, 0.2, 0.4].map(function (s) { return v.x * (1 + s); });
     var gs = [-0.04, -0.02, 0, 0.02, 0.04].map(function (s) { return g + s; });
@@ -148,9 +219,11 @@
     }).join("") + "</tr>";
     var rows = xs.map(function (xx, i) {
       return "<tr><th>" + times(xx) + "</th>" + gs.map(function (gg, j) {
-        var cls = i === 2 && j === 2 ? ' class="base"' : "";
-        if (gg <= -1) return "<td" + cls + ">n/a</td>";
-        return "<td" + cls + ">" + pct(expectedReturn(v.p, flows(v.e, v.d, gg, n, xx)), 1) + "</td>";
+        if (gg <= -1) return "<td>n/a</td>";
+        var cell = pct(expectedReturn(v.p, flows(v.e, v.d, gg, n, xx)), 1);
+        if (i === 2 && j === 2) return '<td class="base">' + cell + "</td>";
+        return '<td><button type="button" class="as-link" data-x="' + TIT.trim(xx, 4) + '" data-g="' + TIT.trim(gg * 100, 4) +
+          '" title="Sell at ' + TIT.trim(xx, 1) + "× with " + TIT.trim(gg * 100, 2) + '% growth">' + cell + "</button></td>";
       }).join("") + "</tr>";
     }).join("");
     return '<table class="grid"><thead><tr><th></th><th colspan="5" style="text-align:center">Earnings growth a year</th></tr>' +
@@ -171,7 +244,7 @@
 
   function saveToAddress() {
     var q = new URLSearchParams();
-    FIELDS.forEach(function (k) { if ($(k).value !== "") q.set(k, $(k).value); });
+    FIELDS.forEach(function (k) { if ($(k).value.trim() !== "") q.set(k, $(k).value.trim()); });
     history.replaceState(null, "", "?" + q.toString());
   }
 
@@ -179,26 +252,28 @@
     var q = new URLSearchParams(location.search);
     FIELDS.forEach(function (k) {
       var x = q.get(k);
-      if (x !== null && x !== "" && isFinite(parseFloat(x))) $(k).value = x;
+      if (x !== null && x !== "" && isFinite(TIT.parse(x))) $(k).value = x;
     });
   }
 
-  $("share").addEventListener("click", function () {
-    var done = function () {
-      $("shared").textContent = "Copied.";
-      setTimeout(function () { $("shared").textContent = ""; }, 2000);
-    };
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(location.href).then(done, function () {
-        $("shared").textContent = location.href;
-      });
-    } else {
-      $("shared").textContent = location.href;
-    }
+  $("share").addEventListener("click", function () { TIT.copy(location.href, $("shared")); });
+  $("copy").addEventListener("click", function () { TIT.copy(TIT.answerText($("result")), $("shared")); });
+  $("same").addEventListener("click", function () {
+    var v = read();
+    if (v.p > 0 && v.e > 0) { $("x").value = TIT.trim(v.p / v.e, 2); render(); }
+  });
+  $("sensitivity").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button[data-x]");
+    if (!b) return;
+    $("x").value = b.getAttribute("data-x");
+    $("g").value = b.getAttribute("data-g");
+    render();
   });
 
   $("inputs").addEventListener("input", render);
   $("inputs").addEventListener("submit", function (ev) { ev.preventDefault(); });
+  TIT.nudge($("inputs"), { p: 1, e: 0.1, d: 0.1, g: 0.5, n: 1, x: 1, k: 0.5 });
+  TIT.epigraph("epigraph");
   loadFromAddress();
   render();
 
