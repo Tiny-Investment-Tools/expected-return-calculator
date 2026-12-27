@@ -1,6 +1,6 @@
 # Expected Return Calculator
 
-Day 4 of [Tiny Investment Tools](https://tinyinvestmenttools.xyz/). Type in a
+Part of [Tiny Investment Tools](https://tinyinvestmenttools.xyz/). Type in a
 price, earnings, growth and the P/E you expect when you sell, and see the yearly
 return you would earn.
 
